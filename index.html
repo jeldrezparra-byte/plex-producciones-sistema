@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plex Producciones SPA | Gestión Integral</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print { display: none !important; }
+    }
+    .invert-print { filter: invert(1) grayscale(1) contrast(1.4); }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen">
+
+  <!-- PANTALLA DE INICIO DE SESIÓN -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-zinc-950">
+    <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-2xl p-6 md:p-8 shadow-2xl space-y-6">
+      <div class="flex flex-col items-center text-center space-y-3">
+        <div class="bg-black border border-zinc-700 rounded-xl p-3 flex items-center justify-center min-h-[96px] min-w-[160px]">
+          <img id="login-logo-img" class="hidden max-h-20 w-auto object-contain" alt="Logo Plex Producciones" />
+          <span id="login-logo-placeholder" class="text-amber-400 font-extrabold text-sm tracking-wide">PLEX PRODUCCIONES</span>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold text-white">Acceso al Sistema</h1>
+          <p class="text-xs text-zinc-400 mt-1">Ingresa tu usuario y clave para administrar los eventos</p>
+        </div>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Usuario</label>
+          <input type="text" id="login-user" required autocomplete="username" placeholder="Ej: felipe" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Clave</label>
+          <input type="password" id="login-pass" required autocomplete="current-password" placeholder="••••••••" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+        <p id="login-error" class="hidden text-xs text-rose-400 font-medium">Usuario o clave incorrectos.</p>
+        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold py-2.5 rounded-xl text-sm transition">
+          Entrar al Sistema
+        </button>
+      </form>
+
+      <div class="bg-zinc-950/80 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-400 space-y-1">
+        <p class="font-semibold text-zinc-300">Acceso inicial por defecto:</p>
+        <p>Usuario: <span class="text-amber-400 font-mono">felipe</span> • Clave: <span class="text-amber-400 font-mono">plex2026</span></p>
+        <p class="text-[11px] text-zinc-500">Puedes crear más usuarios o cambiar esta clave dentro de la app.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR PRINCIPAL DE LA APP (BLOQUEADO HASTA INICIAR SESIÓN) -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col md:flex-row">
+
+    <!-- Barra Superior Móvil -->
+    <header class="md:hidden bg-zinc-900 border-b border-zinc-800 px-4 py-3 flex items-center justify-between sticky top-0 z-30 no-print">
+      <div class="flex items-center gap-3">
+        <div onclick="document.getElementById('logo-upload-input').click()" class="cursor-pointer bg-black border border-zinc-700 rounded-lg p-1.5 flex items-center justify-center w-12 h-12 overflow-hidden" title="Subir Logo Oficial">
+          <img id="mobile-logo-img" class="hidden w-full h-full object-contain" alt="Logo Plex" />
+          <span id="mobile-logo-placeholder" class="text-[10px] text-center text-amber-400 font-bold leading-tight">+ Logo</span>
+        </div>
+        <div>
+          <h1 class="font-bold text-sm text-white leading-tight" id="mobile-company-name">Plex Producciones SPA</h1>
+          <p class="text-[11px] text-zinc-400">Usuario: <span id="mobile-current-user" class="text-amber-400"></span></p>
+        </div>
+      </div>
+      <button onclick="toggleMobileMenu()" class="p-2 rounded-lg bg-zinc-800 text-zinc-200 text-sm font-semibold">Menú</button>
+    </header>
+
+    <!-- Sidebar Navegación -->
+    <aside id="sidebar" class="hidden md:flex flex-col w-full md:w-68 bg-zinc-900 border-r border-zinc-800 p-4 justify-between shrink-0 no-print z-20">
+      <div>
+        <!-- Logo Oficial sin intervención -->
+        <div class="mb-4">
+          <div onclick="document.getElementById('logo-upload-input').click()" class="cursor-pointer group bg-black border border-zinc-700 hover:border-amber-500 rounded-xl p-3 flex flex-col items-center justify-center min-h-[112px] transition relative overflow-hidden" title="Haz clic para cargar tu logo oficial">
+            <img id="sidebar-logo-img" class="hidden max-h-24 w-auto object-contain" alt="Logo Plex Producciones" />
+            <div id="sidebar-logo-placeholder" class="text-center py-2">
+              <div class="text-amber-400 font-bold text-sm">+ Subir Logo Oficial</div>
+              <div class="text-[11px] text-zinc-400 mt-1">Haz clic para cargar tu imagen intacta</div>
+            </div>
+            <span class="absolute bottom-1.5 right-2 text-[10px] bg-zinc-900/90 text-zinc-300 px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 transition">Cambiar logo</span>
+          </div>
+          <input type="file" id="logo-upload-input" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+        </div>
+
+        <!-- Sesión activa -->
+        <div class="mb-4 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
+          <div class="truncate">
+            <p class="text-[10px] uppercase tracking-wider text-zinc-500">Conectado como</p>
+            <p id="sidebar-current-user" class="text-xs font-bold text-amber-400 truncate"></p>
+          </div>
+          <button onclick="logout()" class="text-xs text-zinc-400 hover:text-rose-400 font-semibold px-2 py-1 rounded bg-zinc-900">Salir</button>
+        </div>
+
+        <nav class="space-y-1.5">
+          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-amber-500 text-zinc-950">
+            <span>📊</span> Resumen & Finanzas
+          </button>
+          <button onclick="switchTab('eventos')" data-tab="eventos" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-zinc-800">
+            <span>🎉</span> Eventos & Abonos
+          </button>
+          <button onclick="switchTab('clientes')" data-tab="clientes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-zinc-800">
+            <span>👥</span> Cartera de Clientes
+          </button>
+          <button onclick="switchTab('movimientos')" data-tab="movimientos" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-zinc-800">
+            <span>💸</span> Ingresos & Gastos
+          </button>
+          <button onclick="switchTab('colaboradores')" data-tab="colaboradores" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-zinc-800">
+            <span>🎧</span> Equipo & Pagos
+          </button>
+          <button onclick="switchTab('equipos')" data-tab="equipos" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-zinc-800">
+            <span>🎛️</span> Checklist Equipos
+          </button>
+          <button onclick="switchTab('cotizador')" data-tab="cotizador" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-zinc-800">
+            <span>📄</span> Cotizaciones & PDF
+          </button>
+          <button onclick="switchTab('empresa')" data-tab="empresa" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-zinc-800">
+            <span>🏢</span> Datos Productora
+          </button>
+          <button onclick="switchTab('usuarios')" data-tab="usuarios" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-zinc-800">
+            <span>🔐</span> Usuarios & Acceso
+          </button>
+        </nav>
+      </div>
+
+      <div class="pt-4 mt-6 border-t border-zinc-800 space-y-2">
+        <button onclick="exportBackup()" class="w-full py-2 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 flex items-center justify-center gap-2">
+          <span>💾</span> Exportar Respaldo (JSON)
+        </button>
+        <label class="w-full py-2 px-3 rounded-lg bg-zinc-800/60 hover:bg-zinc-800 text-xs font-medium text-zinc-400 flex items-center justify-center gap-2 cursor-pointer">
+          <span>📂</span> Importar Respaldo
+          <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+        </label>
+      </div>
+    </aside>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full">
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-section space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-extrabold text-white">Resumen Financiero</h2>
+            <p class="text-sm text-zinc-400">Control real por día, semana, mes y evento</p>
+          </div>
+          <div class="flex flex-wrap gap-2 bg-zinc-900 p-1.5 rounded-xl border border-zinc-800">
+            <button onclick="setPeriodFilter('all')" id="filter-all" class="period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-zinc-950">Todo</button>
+            <button onclick="setPeriodFilter('day')" id="filter-day" class="period-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:bg-zinc-800">Hoy</button>
+            <button onclick="setPeriodFilter('week')" id="filter-week" class="period-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:bg-zinc-800">Esta Semana</button>
+            <button onclick="setPeriodFilter('month')" id="filter-month" class="period-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:bg-zinc-800">Este Mes</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+            <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Ingresos Cobrados</p>
+            <p id="kpi-ingresos" class="text-2xl font-extrabold text-emerald-400 mt-1">$0</p>
+            <p id="kpi-por-cobrar" class="text-xs text-zinc-400 mt-2">Por cobrar en eventos: $0</p>
+          </div>
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+            <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Gastos Operativos</p>
+            <p id="kpi-gastos" class="text-2xl font-extrabold text-rose-400 mt-1">$0</p>
+            <p class="text-xs text-zinc-400 mt-2">Insumos, fletes, arriendo extra</p>
+          </div>
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+            <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Pago Colaboradores</p>
+            <p id="kpi-colaboradores" class="text-2xl font-extrabold text-amber-400 mt-1">$0</p>
+            <p id="kpi-colab-pendiente" class="text-xs text-zinc-400 mt-2">Pendiente pago equipo: $0</p>
+          </div>
+          <div class="bg-zinc-900 border border-amber-500/40 rounded-2xl p-5">
+            <p class="text-xs font-medium text-amber-400 uppercase tracking-wider">Utilidad Neta Real</p>
+            <p id="kpi-utilidad" class="text-2xl font-extrabold text-white mt-1">$0</p>
+            <p class="text-xs text-zinc-400 mt-2">Ingresos − Gastos − Equipo</p>
+          </div>
+        </div>
+
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+          <h3 class="font-bold text-base text-white mb-4">Rentabilidad Detallada por Evento</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="border-b border-zinc-800 text-zinc-400 text-xs uppercase">
+                  <th class="py-3 px-2">Fecha</th>
+                  <th class="py-3 px-2">Evento / Recinto</th>
+                  <th class="py-3 px-2">Valor Total</th>
+                  <th class="py-3 px-2">Abonado</th>
+                  <th class="py-3 px-2">Gastos + Equipo</th>
+                  <th class="py-3 px-2">Utilidad Neta</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-eventos-tbody" class="divide-y divide-zinc-800/60"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: EVENTOS -->
+      <section id="tab-eventos" class="tab-section hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white">Agenda de Eventos</h2>
+          <p class="text-sm text-zinc-400">Control de fechas, recintos, totales y abonos recibidos</p>
+        </div>
+
+        <form onsubmit="addEvento(event)" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Nombre del Evento *</label>
+            <input type="text" id="ev-nombre" required placeholder="Ej: Matrimonio Familia Pérez" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Cliente *</label>
+            <select id="ev-cliente" required class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Fecha del Evento *</label>
+            <input type="date" id="ev-fecha" required class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Recinto / Lugar</label>
+            <input type="text" id="ev-lugar" placeholder="Ej: Alto Los Coihues / Casa Espacio Luz" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Valor Total Acordado ($) *</label>
+            <input type="number" id="ev-total" required min="0" placeholder="1200000" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Abono Inicial ($)</label>
+            <input type="number" id="ev-abono" min="0" value="0" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div class="md:col-span-3 flex justify-end">
+            <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold px-5 py-2.5 rounded-xl text-sm">+ Guardar Evento</button>
+          </div>
+        </form>
+
+        <div id="eventos-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- TAB 3: CLIENTES -->
+      <section id="tab-clientes" class="tab-section hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white">Cartera de Clientes</h2>
+          <p class="text-sm text-zinc-400">Contacto rápido por WhatsApp e historial de eventos</p>
+        </div>
+
+        <form onsubmit="addCliente(event)" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Nombre / Empresa *</label>
+            <input type="text" id="cli-nombre" required placeholder="Ej: Camila Rojas / Frutícola" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">WhatsApp (con 569...) *</label>
+            <input type="text" id="cli-telefono" required placeholder="56912345678" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Correo / RUT</label>
+            <input type="text" id="cli-correo" placeholder="cliente@correo.cl" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Notas / Preferencias</label>
+            <input type="text" id="cli-notas" placeholder="Ej: Pidió Cámara 360 y Sillas Chiavari" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div class="md:col-span-4 flex justify-end">
+            <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold px-5 py-2.5 rounded-xl text-sm">+ Agregar Cliente</button>
+          </div>
+        </form>
+
+        <div id="clientes-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- TAB 4: INGRESOS Y GASTOS -->
+      <section id="tab-movimientos" class="tab-section hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-extrabold text-white">Libro de Ingresos & Gastos</h2>
+            <p class="text-sm text-zinc-400">Registra abonos extras, compras, bencina, hielo o arriendos por fecha y evento</p>
+          </div>
+          <select id="mov-filter-evento" onchange="renderMovimientos()" class="bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
+            <option value="all">Todos los eventos</option>
+          </select>
+        </div>
+
+        <form onsubmit="addMovimiento(event)" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-5 gap-4">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Tipo *</label>
+            <select id="mov-tipo" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="gasto">Gasto (-)</option>
+              <option value="ingreso">Ingreso / Abono (+)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Evento Asociado</label>
+            <select id="mov-evento" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Descripción *</label>
+            <input type="text" id="mov-desc" required placeholder="Ej: Hielo, bencina, abono 50%" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Monto ($) *</label>
+            <input type="number" id="mov-monto" required min="1" placeholder="45000" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Fecha *</label>
+            <input type="date" id="mov-fecha" required class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div class="md:col-span-5 flex justify-end">
+            <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold px-5 py-2.5 rounded-xl text-sm">+ Registrar Movimiento</button>
+          </div>
+        </form>
+
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-zinc-800 text-zinc-400 text-xs uppercase bg-zinc-950/50">
+                <th class="py-3 px-4">Fecha</th>
+                <th class="py-3 px-4">Tipo</th>
+                <th class="py-3 px-4">Descripción</th>
+                <th class="py-3 px-4">Evento</th>
+                <th class="py-3 px-4">Monto</th>
+                <th class="py-3 px-4 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="movimientos-tbody" class="divide-y divide-zinc-800/60"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 5: COLABORADORES -->
+      <section id="tab-colaboradores" class="tab-section hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white">Pagos a Colaboradores</h2>
+          <p class="text-sm text-zinc-400">Turnos de garzones, sonidistas, montaje, fletes y estado de pago</p>
+        </div>
+
+        <form onsubmit="addPagoColab(event)" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-6 gap-4">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Colaborador *</label>
+            <input type="text" id="col-nombre" required placeholder="Ej: Alonso / Garzón 1" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Rol</label>
+            <input type="text" id="col-rol" placeholder="Garzón / Flete / Técnico" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Evento *</label>
+            <select id="col-evento" required class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Monto ($) *</label>
+            <input type="number" id="col-monto" required min="1" placeholder="40000" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Fecha *</label>
+            <input type="date" id="col-fecha" required class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Estado</label>
+            <select id="col-estado" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="Pagado">Pagado</option>
+              <option value="Pendiente">Pendiente</option>
+            </select>
+          </div>
+          <div class="md:col-span-6 flex justify-end">
+            <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold px-5 py-2.5 rounded-xl text-sm">+ Registrar Pago Equipo</button>
+          </div>
+        </form>
+
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-zinc-800 text-zinc-400 text-xs uppercase bg-zinc-950/50">
+                <th class="py-3 px-4">Fecha</th>
+                <th class="py-3 px-4">Colaborador</th>
+                <th class="py-3 px-4">Rol</th>
+                <th class="py-3 px-4">Evento</th>
+                <th class="py-3 px-4">Monto</th>
+                <th class="py-3 px-4">Estado</th>
+                <th class="py-3 px-4 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="colaboradores-tbody" class="divide-y divide-zinc-800/60"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 6: CHECKLIST EQUIPOS -->
+      <section id="tab-equipos" class="tab-section hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-extrabold text-white">Checklist de Carga & Retiro</h2>
+            <p class="text-sm text-zinc-400">Verifica que todo suba al transporte y vuelva completo a bodega</p>
+          </div>
+          <button onclick="resetChecklist()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-amber-400">Reiniciar Checklist</button>
+        </div>
+
+        <form onsubmit="addEquipoItem(event)" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-3">
+          <input type="text" id="eq-nombre" required placeholder="Agregar equipo o insumo (Ej: Truss 3m, Extensiones 20m...)" class="flex-1 bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold px-4 py-2 rounded-xl text-sm">+ Agregar Ítem</button>
+        </form>
+
+        <div id="equipos-list" class="bg-zinc-900 border border-zinc-800 rounded-2xl divide-y divide-zinc-800"></div>
+      </section>
+
+      <!-- TAB 7: COTIZACIONES Y PDF -->
+      <section id="tab-cotizador" class="tab-section hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+          <div>
+            <h2 class="text-2xl font-extrabold text-white">Generador de Cotizaciones & Contratos</h2>
+            <p class="text-sm text-zinc-400">Arma propuestas en segundos y guárdalas limpias en PDF</p>
+          </div>
+          <button onclick="window.print()" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold px-5 py-2.5 rounded-xl text-sm flex items-center gap-2">
+            <span>🖨️</span> Imprimir / Guardar PDF
+          </button>
+        </div>
+
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4 no-print">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Tipo Documento</label>
+              <select id="cot-tipo" onchange="updateCotPreview()" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
+                <option value="COTIZACIÓN DE SERVICIOS">Cotización de Servicios</option>
+                <option value="CONTRATO DE PRESTACIÓN DE SERVICIOS">Contrato de Evento</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Cargar Cliente</label>
+              <select id="cot-cliente" onchange="fillCotFromCliente()" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Modalidad IVA</label>
+              <select id="cot-iva-mode" onchange="updateCotPreview()" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
+                <option value="neto_iva">Valores Netos + 19% IVA</option>
+                <option value="final">Valores Totales Finales</option>
+              </select>
+            </div>
+            <div class="flex items-end pb-2">
+              <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                <input type="checkbox" id="cot-invert-logo" checked onchange="updateCotPreview()" class="rounded" />
+                Invertir logo negro a blanco al imprimir
+              </label>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-2">
+            <span class="text-xs text-zinc-400 self-center mr-1">Agregar rápido:</span>
+            <button type="button" onclick="addCotItem('Pack Audio Profesional + DJ Plex + Iluminación DMX', 1, 350000)" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-amber-400">+ DJ & Audio/DMX</button>
+            <button type="button" onclick="addCotItem('Servicio Cámara 360° Ilimitada con Operador y Accesorios', 1, 180000)" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-amber-400">+ Cámara 360°</button>
+            <button type="button" onclick="addCotItem('Pantalla LED P3.9 (3x2m) + Visuales en Vivo', 1, 280000)" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-amber-400">+ Pantalla LED</button>
+            <button type="button" onclick="addCotItem('Arriendo Sillas Chiavari (valor unitario)', 50, 2500)" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-amber-400">+ Sillas Chiavari</button>
+            <button type="button" onclick="addCotItem('Servicio Banquetería y Cóctel Completo por Persona', 80, 28000)" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-amber-400">+ Banquetería</button>
+          </div>
+
+          <div id="cot-items-editor" class="space-y-2"></div>
+          <button type="button" onclick="addCotItem('Nuevo servicio o ítem', 1, 50000)" class="text-xs text-amber-400 font-bold hover:underline">+ Agregar línea vacía</button>
+        </div>
+
+        <div id="print-area" class="bg-white text-zinc-900 rounded-2xl p-8 md:p-10 shadow-xl max-w-4xl mx-auto">
+          <div class="flex justify-between items-start border-b-2 border-zinc-900 pb-6">
+            <div class="flex items-center gap-4">
+              <img id="print-logo-img" class="hidden max-h-20 w-auto object-contain invert-print" alt="Logo" />
+              <div>
+                <h1 id="print-emp-nombre" class="text-xl font-extrabold uppercase tracking-tight">Plex Producciones SPA</h1>
+                <p class="text-xs text-zinc-600">RUT: <span id="print-emp-rut">78217701-K</span></p>
+                <p id="print-emp-giro" class="text-xs text-zinc-600">Productora y Banquetería</p>
+                <p id="print-emp-dir" class="text-xs text-zinc-600">Barros Arana 984, Los Jardines del Sur, Ñuble, Chillán</p>
+                <p id="print-emp-web" class="text-xs text-zinc-600">www.plexproducciones.cl</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <span id="print-doc-tipo" class="inline-block bg-zinc-900 text-white text-xs font-bold px-3 py-1 rounded uppercase">COTIZACIÓN DE SERVICIOS</span>
+              <p class="text-xs text-zinc-500 mt-2">Fecha emisión: <span id="print-fecha"></span></p>
+              <p class="text-xs text-zinc-700 font-semibold mt-1">Cliente: <span id="print-cli-nombre">Cliente General</span></p>
+            </div>
+          </div>
+
+          <table class="w-full text-left text-sm mt-6 border-collapse">
+            <thead>
+              <tr class="border-b-2 border-zinc-300 text-xs uppercase text-zinc-600">
+                <th class="py-2">Descripción del Servicio</th>
+                <th class="py-2 text-center w-20">Cant.</th>
+                <th class="py-2 text-right w-32">Unitario</th>
+                <th class="py-2 text-right w-32">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody id="print-items-tbody" class="divide-y divide-zinc-200"></tbody>
+          </table>
+
+          <div class="mt-6 flex justify-end">
+            <div class="w-64 space-y-1.5 text-sm">
+              <div class="flex justify-between text-zinc-600">
+                <span>Neto:</span>
+                <span id="print-neto">$0</span>
+              </div>
+              <div id="print-iva-row" class="flex justify-between text-zinc-600">
+                <span>IVA (19%):</span>
+                <span id="print-iva">$0</span>
+              </div>
+              <div class="flex justify-between font-extrabold text-base border-t-2 border-zinc-900 pt-2">
+                <span>TOTAL:</span>
+                <span id="print-total">$0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-8 pt-4 border-t border-zinc-200 text-xs text-zinc-600 space-y-1">
+            <p class="font-bold text-zinc-800">Condiciones Comerciales:</p>
+            <p>• Reserva de fecha efectiva con abono del 50% del valor total acordado.</p>
+            <p>• Saldo restante cancelable hasta 48 horas antes del inicio del evento.</p>
+            <p>• Validez de esta cotización: 15 días corridos.</p>
+          </div>
+
+          <div class="mt-14 grid grid-cols-2 gap-12 text-center text-xs">
+            <div class="border-t border-zinc-400 pt-2">
+              <p class="font-bold" id="print-productor">Jonathan Felipe Heldrez Parra</p>
+              <p class="text-zinc-500">Productor General — Plex Producciones SPA</p>
+            </div>
+            <div class="border-t border-zinc-400 pt-2">
+              <p class="font-bold" id="print-firma-cliente">Firma Aceptación Cliente</p>
+              <p class="text-zinc-500">RUT / Nombre</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 8: DATOS EMPRESA -->
+      <section id="tab-empresa" class="tab-section hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white">Datos Oficiales de la Productora</h2>
+          <p class="text-sm text-zinc-400">Esta información aparece en tus cotizaciones y contratos PDF</p>
+        </div>
+
+        <form onsubmit="saveEmpresa(event)" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 max-w-2xl space-y-4">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Razón Social</label>
+            <input type="text" id="emp-nombre" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">RUT</label>
+              <input type="text" id="emp-rut" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Giro</label>
+              <input type="text" id="emp-giro" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Dirección Comercial</label>
+            <input type="text" id="emp-dir" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Sitio Web</label>
+              <input type="text" id="emp-web" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Productor / Representante</label>
+              <input type="text" id="emp-productor" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+          </div>
+          <div class="pt-2 flex flex-wrap gap-3">
+            <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold px-5 py-2.5 rounded-xl text-sm">Guardar Cambios</button>
+            <button type="button" onclick="document.getElementById('logo-upload-input').click()" class="bg-zinc-800 hover:bg-zinc-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm">Subir / Cambiar Logo Oficial</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 9: USUARIOS Y ACCESO -->
+      <section id="tab-usuarios" class="tab-section hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white">Usuarios con Acceso</h2>
+          <p class="text-sm text-zinc-400">Crea cuentas con usuario y clave para quienes apoyen la gestión</p>
+        </div>
+
+        <form onsubmit="addSystemUser(event)" class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-4 gap-4 max-w-4xl">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Usuario (sin espacios) *</label>
+            <input type="text" id="usr-username" required placeholder="Ej: alonso" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Clave *</label>
+            <input type="password" id="usr-password" required placeholder="Mínimo 4 caracteres" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Nombre Visible</label>
+            <input type="text" id="usr-name" placeholder="Ej: Alonso Jéldrez" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Rol</label>
+            <select id="usr-role" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="Admin">Admin</option>
+              <option value="Operador">Operador</option>
+            </select>
+          </div>
+          <div class="md:col-span-4 flex justify-end">
+            <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold px-5 py-2.5 rounded-xl text-sm">+ Crear Usuario</button>
+          </div>
+        </form>
+
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden max-w-4xl">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-zinc-800 text-zinc-400 text-xs uppercase bg-zinc-950/50">
+                <th class="py-3 px-4">Usuario</th>
+                <th class="py-3 px-4">Nombre</th>
+                <th class="py-3 px-4">Rol</th>
+                <th class="py-3 px-4">Clave</th>
+                <th class="py-3 px-4 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="usuarios-tbody" class="divide-y divide-zinc-800/60"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'plex_producciones_erp_v2';
+    const SESSION_KEY = 'plex_producciones_session_v1';
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    const defaultData = {
+      logoDataUrl: '',
+      periodFilter: 'all',
+      users: [
+        { id: 'u1', username: 'felipe', passwordHash: '', passwordPlain: 'plex2026', name: 'Jonathan Felipe Heldrez Parra', role: 'Admin' }
+      ],
+      empresa: {
+        nombre: 'Plex Producciones SPA',
+        rut: '78217701-K',
+        giro: 'Productora y Banquetería',
+        dir: 'Barros Arana 984, Los Jardines del Sur, Ñuble, Chillán',
+        web: 'www.plexproducciones.cl',
+        productor: 'Jonathan Felipe Heldrez Parra'
+      },
+      clientes: [
+        { id: 'c1', nombre: 'Frutícola Olmué SpA', telefono: '56998765432', correo: 'eventos@fruticolaolmue.cl', notas: 'Eventos corporativos y mobiliario' },
+        { id: 'c2', nombre: 'Camila & Matías', telefono: '56987654321', correo: 'camila.matias@gmail.com', notas: 'Matrimonio completo con DJ y Cámara 360' }
+      ],
+      eventos: [
+        { id: 'e1', nombre: 'Matrimonio Camila & Matías', clienteId: 'c2', fecha: todayStr, lugar: 'Centro de Eventos Alto Los Coihues', total: 1850000, abono: 925000 },
+        { id: 'e2', nombre: 'Cena Aniversario Empresa', clienteId: 'c1', fecha: todayStr, lugar: 'Casa Espacio Luz, Chillán', total: 1200000, abono: 1200000 }
+      ],
+      movimientos: [
+        { id: 'm1', tipo: 'gasto', eventoId: 'e1', desc: 'Insumos cóctel y hielo', monto: 140000, fecha: todayStr },
+        { id: 'm2', tipo: 'gasto', eventoId: 'e2', desc: 'Bencina y traslado equipos', monto: 35000, fecha: todayStr }
+      ],
+      colaboradores: [
+        { id: 'p1', nombre: 'Alonso Jéldrez', rol: 'Flete y Logística', eventoId: 'e1', monto: 60000, fecha: todayStr, estado: 'Pagado' },
+        { id: 'p2', nombre: 'Garzón Apoyo 1', rol: 'Banquetería', eventoId: 'e1', monto: 40000, fecha: todayStr, estado: 'Pendiente' }
+      ],
+      equipos: [
+        { id: 'eq1', nombre: 'Controladora Hercules T3000 + MacBook (Serato DJ)', cargado: false, vuelta: false },
+        { id: 'eq2', nombre: 'Parlantes Activos FBT 15" + Atriles', cargado: false, vuelta: false },
+        { id: 'eq3', nombre: 'Subwoofers K-Acoustic 18"', cargado: false, vuelta: false },
+        { id: 'eq4', nombre: 'Cabezas Móviles Beam LED + Interfaz FreeStyler DMX', cargado: false, vuelta: false },
+        { id: 'eq5', nombre: 'Focos PAR LED + Cables DMX y Corriente', cargado: false, vuelta: false },
+        { id: 'eq6', nombre: 'Pantalla LED P3.9 (3x2m) + Procesador', cargado: false, vuelta: false },
+        { id: 'eq7', nombre: 'Cámara 360° + Aro LED + Accesorios', cargado: false, vuelta: false },
+        { id: 'eq8', nombre: 'Generador Eléctrico 7kVA', cargado: false, vuelta: false }
+      ],
+      cotItems: [
+        { desc: 'Producción Musical DJ Plex + Audio Profesional + Iluminación DMX', cant: 1, unit: 380000 },
+        { desc: 'Servicio Cámara 360° Ilimitada con Operador', cant: 1, unit: 180000 }
+      ]
+    };
+
+    let state = loadState();
+    let currentUser = loadSession();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultData));
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.users) || parsed.users.length === 0) {
+          parsed.users = JSON.parse(JSON.stringify(defaultData.users));
+        }
+        return { ...JSON.parse(JSON.stringify(defaultData)), ...parsed };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultData));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function loadSession() {
+      try {
+        return JSON.parse(sessionStorage.getItem(SESSION_KEY)) || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveSession(userObj) {
+      currentUser = userObj;
+      if (userObj) {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ username: userObj.username, name: userObj.name, role: userObj.role }));
+      } else {
+        sessionStorage.removeItem(SESSION_KEY);
+      }
+      updateAuthVisibility();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const uInput = document.getElementById('login-user').value.trim().toLowerCase();
+      const pInput = document.getElementById('login-pass').value;
+      const found = state.users.find(u => u.username.toLowerCase() === uInput && u.passwordPlain === pInput);
+      const errEl = document.getElementById('login-error');
+      if (found) {
+        errEl.classList.add('hidden');
+        document.getElementById('login-pass').value = '';
+        saveSession(found);
+        renderAll();
+      } else {
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function logout() {
+      saveSession(null);
+    }
+
+    function updateAuthVisibility() {
+      const loginScreen = document.getElementById('login-screen');
+      const appShell = document.getElementById('app-shell');
+      if (currentUser) {
+        loginScreen.classList.add('hidden');
+        appShell.classList.remove('hidden');
+        const label = `${currentUser.name || currentUser.username} (${currentUser.role})`;
+        document.getElementById('sidebar-current-user').textContent = label;
+        document.getElementById('mobile-current-user').textContent = currentUser.username;
+      } else {
+        loginScreen.classList.remove('hidden');
+        appShell.classList.add('hidden');
+      }
+    }
+
+    function addSystemUser(e) {
+      e.preventDefault();
+      const username = document.getElementById('usr-username').value.trim().toLowerCase().replace(/\s+/g, '');
+      const password = document.getElementById('usr-password').value;
+      const name = document.getElementById('usr-name').value.trim() || username;
+      const role = document.getElementById('usr-role').value;
+
+      if (!username || password.length < 4) {
+        alert('Ingresa un usuario válido y una clave de al menos 4 caracteres.');
+        return;
+      }
+      if (state.users.some(u => u.username.toLowerCase() === username)) {
+        alert('Ese nombre de usuario ya existe.');
+        return;
+      }
+
+      state.users.push({
+        id: 'u' + Date.now(),
+        username,
+        passwordPlain: password,
+        name,
+        role
+      });
+      e.target.reset();
+      saveState();
+      alert(`Usuario "${username}" creado con acceso.`);
+    }
+
+    function changeUserPassword(id) {
+      const u = state.users.find(x => x.id === id);
+      if (!u) return;
+      const nueva = prompt(`Nueva clave para ${u.username} (mínimo 4 caracteres):`);
+      if (!nueva || nueva.length < 4) return;
+      u.passwordPlain = nueva;
+      saveState();
+      alert('Clave actualizada.');
+    }
+
+    function deleteSystemUser(id) {
+      if (state.users.length <= 1) {
+        alert('Debe quedar al menos un usuario con acceso.');
+        return;
+      }
+      const u = state.users.find(x => x.id === id);
+      if (!u) return;
+      if (currentUser && currentUser.username === u.username) {
+        alert('No puedes eliminar el usuario con el que tienes sesión abierta.');
+        return;
+      }
+      if (!confirm(`¿Quitar acceso a ${u.username}?`)) return;
+      state.users = state.users.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function renderUsuarios() {
+      const tbody = document.getElementById('usuarios-tbody');
+      tbody.innerHTML = state.users.map(u => `
+        <tr>
+          <td class="py-3 px-4 font-mono text-xs text-amber-400 font-bold">${u.username}</td>
+          <td class="py-3 px-4 text-white font-medium">${u.name}</td>
+          <td class="py-3 px-4 text-xs text-zinc-300">${u.role}</td>
+          <td class="py-3 px-4 font-mono text-xs text-zinc-400">••••••••</td>
+          <td class="py-3 px-4 text-right space-x-3">
+            <button onclick="changeUserPassword('${u.id}')" class="text-xs text-amber-400 hover:underline font-semibold">Cambiar clave</button>
+            <button onclick="deleteSystemUser('${u.id}')" class="text-xs text-zinc-500 hover:text-rose-400">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function formatCLP(num) {
+      return '$' + Math.round(Number(num) || 0).toLocaleString('es-CL');
+    }
+
+    function toggleMobileMenu() {
+      const sb = document.getElementById('sidebar');
+      sb.classList.toggle('hidden');
+      sb.classList.toggle('flex');
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-amber-500 text-zinc-950';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-zinc-800';
+        }
+      });
+
+      if (window.innerWidth < 768) {
+        document.getElementById('sidebar').classList.add('hidden');
+        document.getElementById('sidebar').classList.remove('flex');
+      }
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        state.logoDataUrl = e.target.result;
+        saveState();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyLogoUI() {
+      const hasLogo = Boolean(state.logoDataUrl);
+      ['sidebar-logo-img', 'mobile-logo-img', 'print-logo-img', 'login-logo-img'].forEach(id => {
+        const img = document.getElementById(id);
+        if (!img) return;
+        if (hasLogo) {
+          img.src = state.logoDataUrl;
+          img.classList.remove('hidden');
+        } else {
+          img.classList.add('hidden');
+        }
+      });
+      document.getElementById('sidebar-logo-placeholder').classList.toggle('hidden', hasLogo);
+      document.getElementById('mobile-logo-placeholder').classList.toggle('hidden', hasLogo);
+      document.getElementById('login-logo-placeholder').classList.toggle('hidden', hasLogo);
+    }
+
+    function isDateInPeriod(dateStr, period) {
+      if (period === 'all' || !dateStr) return true;
+      const target = new Date(dateStr + 'T00:00:00');
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+
+      if (period === 'day') return target.getTime() === now.getTime();
+      if (period === 'week') {
+        const day = now.getDay() || 7;
+        const monday = new Date(now);
+        monday.setDate(now.getDate() - day + 1);
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+        return target >= monday && target <= sunday;
+      }
+      if (period === 'month') {
+        return target.getMonth() === now.getMonth() && target.getFullYear() === now.getFullYear();
+      }
+      return true;
+    }
+
+    function setPeriodFilter(period) {
+      state.periodFilter = period;
+      document.querySelectorAll('.period-btn').forEach(b => {
+        b.className = 'period-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-300 hover:bg-zinc-800';
+      });
+      document.getElementById('filter-' + period).className = 'period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-zinc-950';
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const p = state.periodFilter;
+      const evFiltered = state.eventos.filter(e => isDateInPeriod(e.fecha, p));
+      const movFiltered = state.movimientos.filter(m => isDateInPeriod(m.fecha, p));
+      const colFiltered = state.colaboradores.filter(c => isDateInPeriod(c.fecha, p));
+
+      const ingresosEventos = evFiltered.reduce((acc, e) => acc + Number(e.abono || 0), 0);
+      const ingresosExtras = movFiltered.filter(m => m.tipo === 'ingreso').reduce((acc, m) => acc + Number(m.monto || 0), 0);
+      const totalIngresos = ingresosEventos + ingresosExtras;
+
+      const porCobrar = evFiltered.reduce((acc, e) => acc + Math.max(0, Number(e.total || 0) - Number(e.abono || 0)), 0);
+      const totalGastos = movFiltered.filter(m => m.tipo === 'gasto').reduce((acc, m) => acc + Number(m.monto || 0), 0);
+      const totalColab = colFiltered.reduce((acc, c) => acc + Number(c.monto || 0), 0);
+      const colabPendiente = colFiltered.filter(c => c.estado === 'Pendiente').reduce((acc, c) => acc + Number(c.monto || 0), 0);
+
+      const utilidad = totalIngresos - totalGastos - totalColab;
+
+      document.getElementById('kpi-ingresos').textContent = formatCLP(totalIngresos);
+      document.getElementById('kpi-por-cobrar').textContent = 'Saldo por cobrar: ' + formatCLP(porCobrar);
+      document.getElementById('kpi-gastos').textContent = formatCLP(totalGastos);
+      document.getElementById('kpi-colaboradores').textContent = formatCLP(totalColab);
+      document.getElementById('kpi-colab-pendiente').textContent = 'Pendiente equipo: ' + formatCLP(colabPendiente);
+      document.getElementById('kpi-utilidad').textContent = formatCLP(utilidad);
+
+      const tbody = document.getElementById('dashboard-eventos-tbody');
+      tbody.innerHTML = evFiltered.map(ev => {
+        const gEv = state.movimientos.filter(m => m.eventoId === ev.id && m.tipo === 'gasto').reduce((a, b) => a + Number(b.monto), 0);
+        const iEv = state.movimientos.filter(m => m.eventoId === ev.id && m.tipo === 'ingreso').reduce((a, b) => a + Number(b.monto), 0);
+        const cEv = state.colaboradores.filter(c => c.eventoId === ev.id).reduce((a, b) => a + Number(b.monto), 0);
+        const cobrado = Number(ev.abono || 0) + iEv;
+        const costos = gEv + cEv;
+        const neta = cobrado - costos;
+        return `
+          <tr>
+            <td class="py-3 px-2 text-zinc-400 text-xs">${ev.fecha}</td>
+            <td class="py-3 px-2 font-semibold text-white">${ev.nombre}<div class="text-xs text-zinc-400 font-normal">${ev.lugar || ''}</div></td>
+            <td class="py-3 px-2 text-zinc-300">${formatCLP(ev.total)}</td>
+            <td class="py-3 px-2 text-emerald-400 font-medium">${formatCLP(cobrado)}</td>
+            <td class="py-3 px-2 text-rose-400">${formatCLP(costos)}</td>
+            <td class="py-3 px-2 font-bold ${neta >= 0 ? 'text-amber-400' : 'text-rose-500'}">${formatCLP(neta)}</td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="6" class="py-6 text-center text-zinc-500">Sin eventos en este período</td></tr>';
+    }
+
+    function addEvento(e) {
+      e.preventDefault();
+      state.eventos.unshift({
+        id: 'e' + Date.now(),
+        nombre: document.getElementById('ev-nombre').value,
+        clienteId: document.getElementById('ev-cliente').value,
+        fecha: document.getElementById('ev-fecha').value,
+        lugar: document.getElementById('ev-lugar').value,
+        total: Number(document.getElementById('ev-total').value),
+        abono: Number(document.getElementById('ev-abono').value || 0)
+      });
+      e.target.reset();
+      document.getElementById('ev-fecha').value = todayStr;
+      saveState();
+    }
+
+    function addAbonoRapido(id) {
+      const monto = prompt('¿Cuánto dinero abonó el cliente ($)?');
+      if (!monto || isNaN(monto)) return;
+      const ev = state.eventos.find(x => x.id === id);
+      if (ev) {
+        ev.abono = Number(ev.abono || 0) + Number(monto);
+        saveState();
+      }
+    }
+
+    function deleteEvento(id) {
+      if (!confirm('¿Eliminar este evento?')) return;
+      state.eventos = state.eventos.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function renderEventos() {
+      const grid = document.getElementById('eventos-grid');
+      grid.innerHTML = state.eventos.map(ev => {
+        const cli = state.clientes.find(c => c.id === ev.clienteId);
+        const saldo = Math.max(0, Number(ev.total) - Number(ev.abono));
+        return `
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex justify-between items-start gap-2">
+                <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400">${ev.fecha}</span>
+                <button onclick="deleteEvento('${ev.id}')" class="text-xs text-zinc-500 hover:text-rose-400">Eliminar</button>
+              </div>
+              <h3 class="font-bold text-lg text-white mt-2">${ev.nombre}</h3>
+              <p class="text-xs text-zinc-400">📍 ${ev.lugar || 'Recinto por definir'} • 👤 ${cli ? cli.nombre : 'Sin cliente'}</p>
+            </div>
+            <div class="bg-zinc-950 rounded-xl p-3 grid grid-cols-3 gap-2 text-center">
+              <div>
+                <p class="text-[11px] text-zinc-400">Total</p>
+                <p class="text-sm font-bold text-white">${formatCLP(ev.total)}</p>
+              </div>
+              <div>
+                <p class="text-[11px] text-zinc-400">Abonado</p>
+                <p class="text-sm font-bold text-emerald-400">${formatCLP(ev.abono)}</p>
+              </div>
+              <div>
+                <p class="text-[11px] text-zinc-400">Por Cobrar</p>
+                <p class="text-sm font-bold ${saldo > 0 ? 'text-rose-400' : 'text-zinc-400'}">${formatCLP(saldo)}</p>
+              </div>
+            </div>
+            <button onclick="addAbonoRapido('${ev.id}')" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-emerald-400">+ Registrar Abono Recibido</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addCliente(e) {
+      e.preventDefault();
+      state.clientes.unshift({
+        id: 'c' + Date.now(),
+        nombre: document.getElementById('cli-nombre').value,
+        telefono: document.getElementById('cli-telefono').value.replace(/\D/g, ''),
+        correo: document.getElementById('cli-correo').value,
+        notas: document.getElementById('cli-notas').value
+      });
+      e.target.reset();
+      saveState();
+    }
+
+    function deleteCliente(id) {
+      if (!confirm('¿Eliminar este cliente?')) return;
+      state.clientes = state.clientes.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function renderClientes() {
+      const grid = document.getElementById('clientes-grid');
+      grid.innerHTML = state.clientes.map(c => `
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex justify-between items-start">
+              <h3 class="font-bold text-base text-white">${c.nombre}</h3>
+              <button onclick="deleteCliente('${c.id}')" class="text-xs text-zinc-500 hover:text-rose-400">✕</button>
+            </div>
+            <p class="text-xs text-zinc-400 mt-1">📱 +${c.telefono}</p>
+            ${c.correo ? `<p class="text-xs text-zinc-400">✉️ ${c.correo}</p>` : ''}
+            ${c.notas ? `<p class="text-xs text-amber-400/90 mt-2 bg-zinc-950 p-2 rounded-lg">${c.notas}</p>` : ''}
+          </div>
+          <a href="https://wa.me/${c.telefono}" target="_blank" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold text-center">Abrir WhatsApp Directo</a>
+        </div>
+      `).join('');
+    }
+
+    function addMovimiento(e) {
+      e.preventDefault();
+      state.movimientos.unshift({
+        id: 'm' + Date.now(),
+        tipo: document.getElementById('mov-tipo').value,
+        eventoId: document.getElementById('mov-evento').value,
+        desc: document.getElementById('mov-desc').value,
+        monto: Number(document.getElementById('mov-monto').value),
+        fecha: document.getElementById('mov-fecha').value
+      });
+      e.target.reset();
+      document.getElementById('mov-fecha').value = todayStr;
+      saveState();
+    }
+
+    function deleteMovimiento(id) {
+      state.movimientos = state.movimientos.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function renderMovimientos() {
+      const filterEv = document.getElementById('mov-filter-evento').value;
+      const list = filterEv === 'all' ? state.movimientos : state.movimientos.filter(m => m.eventoId === filterEv);
+      document.getElementById('movimientos-tbody').innerHTML = list.map(m => {
+        const ev = state.eventos.find(e => e.id === m.eventoId);
+        return `
+          <tr>
+            <td class="py-3 px-4 text-xs text-zinc-400">${m.fecha}</td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded text-xs font-bold ${m.tipo === 'ingreso' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">
+                ${m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-white font-medium">${m.desc}</td>
+            <td class="py-3 px-4 text-xs text-zinc-400">${ev ? ev.nombre : 'General'}</td>
+            <td class="py-3 px-4 font-bold ${m.tipo === 'ingreso' ? 'text-emerald-400' : 'text-rose-400'}">${formatCLP(m.monto)}</td>
+            <td class="py-3 px-4 text-right"><button onclick="deleteMovimiento('${m.id}')" class="text-xs text-zinc-500 hover:text-rose-400">Eliminar</button></td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="6" class="py-6 text-center text-zinc-500">Sin movimientos registrados</td></tr>';
+    }
+
+    function addPagoColab(e) {
+      e.preventDefault();
+      state.colaboradores.unshift({
+        id: 'p' + Date.now(),
+        nombre: document.getElementById('col-nombre').value,
+        rol: document.getElementById('col-rol').value,
+        eventoId: document.getElementById('col-evento').value,
+        monto: Number(document.getElementById('col-monto').value),
+        fecha: document.getElementById('col-fecha').value,
+        estado: document.getElementById('col-estado').value
+      });
+      e.target.reset();
+      document.getElementById('col-fecha').value = todayStr;
+      saveState();
+    }
+
+    function toggleColabEstado(id) {
+      const c = state.colaboradores.find(x => x.id === id);
+      if (c) {
+        c.estado = c.estado === 'Pagado' ? 'Pendiente' : 'Pagado';
+        saveState();
+      }
+    }
+
+    function deleteColab(id) {
+      state.colaboradores = state.colaboradores.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function renderColaboradores() {
+      document.getElementById('colaboradores-tbody').innerHTML = state.colaboradores.map(c => {
+        const ev = state.eventos.find(e => e.id === c.eventoId);
+        return `
+          <tr>
+            <td class="py-3 px-4 text-xs text-zinc-400">${c.fecha}</td>
+            <td class="py-3 px-4 font-bold text-white">${c.nombre}</td>
+            <td class="py-3 px-4 text-xs text-zinc-300">${c.rol || '-'}</td>
+            <td class="py-3 px-4 text-xs text-zinc-400">${ev ? ev.nombre : '-'}</td>
+            <td class="py-3 px-4 font-bold text-amber-400">${formatCLP(c.monto)}</td>
+            <td class="py-3 px-4">
+              <button onclick="toggleColabEstado('${c.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold ${c.estado === 'Pagado' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}">
+                ${c.estado}
+              </button>
+            </td>
+            <td class="py-3 px-4 text-right"><button onclick="deleteColab('${c.id}')" class="text-xs text-zinc-500 hover:text-rose-400">Eliminar</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function addEquipoItem(e) {
+      e.preventDefault();
+      state.equipos.push({
+        id: 'eq' + Date.now(),
+        nombre: document.getElementById('eq-nombre').value,
+        cargado: false,
+        vuelta: false
+      });
+      e.target.reset();
+      saveState();
+    }
+
+    function toggleEquipoCheck(id, field) {
+      const item = state.equipos.find(x => x.id === id);
+      if (item) {
+        item[field] = !item[field];
+        saveState();
+      }
+    }
+
+    function resetChecklist() {
+      state.equipos.forEach(x => { x.cargado = false; x.vuelta = false; });
+      saveState();
+    }
+
+    function deleteEquipo(id) {
+      state.equipos = state.equipos.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function renderEquipos() {
+      document.getElementById('equipos-list').innerHTML = state.equipos.map(eq => `
+        <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span class="font-medium text-sm ${eq.vuelta ? 'text-emerald-400 line-through' : 'text-white'}">${eq.nombre}</span>
+          <div class="flex items-center gap-4">
+            <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+              <input type="checkbox" ${eq.cargado ? 'checked' : ''} onchange="toggleEquipoCheck('${eq.id}', 'cargado')" class="w-4 h-4 accent-amber-500" />
+              Cargado
+            </label>
+            <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+              <input type="checkbox" ${eq.vuelta ? 'checked' : ''} onchange="toggleEquipoCheck('${eq.id}', 'vuelta')" class="w-4 h-4 accent-emerald-500" />
+              En Bodega
+            </label>
+            <button onclick="deleteEquipo('${eq.id}')" class="text-xs text-zinc-500 hover:text-rose-400 ml-2">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addCotItem(desc, cant, unit) {
+      state.cotItems.push({ desc, cant, unit });
+      saveState();
+    }
+
+    function updateCotItem(idx, field, val) {
+      state.cotItems[idx][field] = field === 'desc' ? val : Number(val);
+      saveState();
+    }
+
+    function removeCotItem(idx) {
+      state.cotItems.splice(idx, 1);
+      saveState();
+    }
+
+    function fillCotFromCliente() {
+      const cliId = document.getElementById('cot-cliente').value;
+      const cli = state.clientes.find(c => c.id === cliId);
+      document.getElementById('print-cli-nombre').textContent = cli ? cli.nombre : 'Cliente General';
+      document.getElementById('print-firma-cliente').textContent = cli ? cli.nombre : 'Firma Aceptación Cliente';
+    }
+
+    function renderCotizador() {
+      const editor = document.getElementById('cot-items-editor');
+      editor.innerHTML = state.cotItems.map((it, idx) => `
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <input type="text" value="${it.desc}" onchange="updateCotItem(${idx}, 'desc', this.value)" class="col-span-7 bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+          <input type="number" value="${it.cant}" min="1" onchange="updateCotItem(${idx}, 'cant', this.value)" class="col-span-2 bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1.5 text-xs text-white text-center" />
+          <input type="number" value="${it.unit}" min="0" onchange="updateCotItem(${idx}, 'unit', this.value)" class="col-span-2 bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1.5 text-xs text-white text-right" />
+          <button type="button" onclick="removeCotItem(${idx})" class="col-span-1 text-rose-400 text-xs font-bold">✕</button>
+        </div>
+      `).join('');
+      updateCotPreview();
+    }
+
+    function updateCotPreview() {
+      document.getElementById('print-doc-tipo').textContent = document.getElementById('cot-tipo').value;
+      document.getElementById('print-fecha').textContent = new Date().toLocaleDateString('es-CL');
+
+      const invert = document.getElementById('cot-invert-logo').checked;
+      document.getElementById('print-logo-img').classList.toggle('invert-print', invert);
+
+      let neto = 0;
+      document.getElementById('print-items-tbody').innerHTML = state.cotItems.map(it => {
+        const sub = Number(it.cant) * Number(it.unit);
+        neto += sub;
+        return `
+          <tr>
+            <td class="py-2.5">${it.desc}</td>
+            <td class="py-2.5 text-center">${it.cant}</td>
+            <td class="py-2.5 text-right">${formatCLP(it.unit)}</td>
+            <td class="py-2.5 text-right font-semibold">${formatCLP(sub)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const mode = document.getElementById('cot-iva-mode').value;
+      const ivaRow = document.getElementById('print-iva-row');
+      if (mode === 'neto_iva') {
+        const iva = Math.round(neto * 0.19);
+        ivaRow.classList.remove('hidden');
+        document.getElementById('print-neto').textContent = formatCLP(neto);
+        document.getElementById('print-iva').textContent = formatCLP(iva);
+        document.getElementById('print-total').textContent = formatCLP(neto + iva);
+      } else {
+        ivaRow.classList.add('hidden');
+        document.getElementById('print-neto').textContent = formatCLP(neto);
+        document.getElementById('print-total').textContent = formatCLP(neto);
+      }
+    }
+
+    function saveEmpresa(e) {
+      e.preventDefault();
+      state.empresa = {
+        nombre: document.getElementById('emp-nombre').value,
+        rut: document.getElementById('emp-rut').value,
+        giro: document.getElementById('emp-giro').value,
+        dir: document.getElementById('emp-dir').value,
+        web: document.getElementById('emp-web').value,
+        productor: document.getElementById('emp-productor').value
+      };
+      saveState();
+      alert('Datos de Plex Producciones actualizados.');
+    }
+
+    function renderEmpresa() {
+      const emp = state.empresa;
+      document.getElementById('mobile-company-name').textContent = emp.nombre;
+      document.getElementById('emp-nombre').value = emp.nombre;
+      document.getElementById('emp-rut').value = emp.rut;
+      document.getElementById('emp-giro').value = emp.giro;
+      document.getElementById('emp-dir').value = emp.dir;
+      document.getElementById('emp-web').value = emp.web;
+      document.getElementById('emp-productor').value = emp.productor;
+
+      document.getElementById('print-emp-nombre').textContent = emp.nombre;
+      document.getElementById('print-emp-rut').textContent = emp.rut;
+      document.getElementById('print-emp-giro').textContent = emp.giro;
+      document.getElementById('print-emp-dir').textContent = emp.dir;
+      document.getElementById('print-emp-web').textContent = emp.web;
+      document.getElementById('print-productor').textContent = emp.productor;
+    }
+
+    function populateSelects() {
+      const cliOpts = state.clientes.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+      document.getElementById('ev-cliente').innerHTML = cliOpts || '<option value="">Crea un cliente primero</option>';
+      document.getElementById('cot-cliente').innerHTML = '<option value="">Cliente General</option>' + cliOpts;
+
+      const evOpts = state.eventos.map(e => `<option value="${e.id}">${e.nombre} (${e.fecha})</option>`).join('');
+      document.getElementById('mov-evento').innerHTML = '<option value="">Gasto / Ingreso General</option>' + evOpts;
+      document.getElementById('col-evento').innerHTML = evOpts || '<option value="">Sin eventos</option>';
+
+      const currentFilter = document.getElementById('mov-filter-evento').value;
+      document.getElementById('mov-filter-evento').innerHTML = '<option value="all">Todos los eventos</option>' + evOpts;
+      document.getElementById('mov-filter-evento').value = currentFilter || 'all';
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo_plex_producciones_${todayStr}.json`;
+      a.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          state = JSON.parse(e.target.result);
+          if (!Array.isArray(state.users) || state.users.length === 0) {
+            state.users = JSON.parse(JSON.stringify(defaultData.users));
+          }
+          saveState();
+          alert('Respaldo restaurado correctamente.');
+        } catch (err) {
+          alert('Archivo JSON inválido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderAll() {
+      applyLogoUI();
+      populateSelects();
+      renderEmpresa();
+      renderUsuarios();
+      renderDashboard();
+      renderEventos();
+      renderClientes();
+      renderMovimientos();
+      renderColaboradores();
+      renderEquipos();
+      renderCotizador();
+      updateAuthVisibility();
+    }
+
+    document.getElementById('ev-fecha').value = todayStr;
+    document.getElementById('mov-fecha').value = todayStr;
+    document.getElementById('col-fecha').value = todayStr;
+
+    renderAll();
+  </script>
+</body>
+</html>
